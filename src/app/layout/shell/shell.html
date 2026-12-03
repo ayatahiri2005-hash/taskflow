@@ -1,0 +1,16 @@
+<div class="app">
+  <aside class="sidebar">
+    <div class="logo"><span class="logo-icon"></span> TaskFlow</div>
+    <a routerLink="/projects" routerLinkActive="active"[routerLinkActiveOptions]="{ exact: true }">Projets</a>
+    <a routerLink="/projects/1/board" routerLinkActive="active">Tableau Kanban</a>
+    <a routerLink="/projects/1/dashboard" routerLinkActive="active">Dashboard</a>
+    <a routerLink="/projects/1/team" routerLinkActive="active">Équipe</a>
+    <div class="user">
+  @if (auth.currentUser(); as u) {
+    <span class="user-name">{{ u.fullName }}</span>
+  }
+  <button type="button" class="logout" (click)="logout()">Déconnexion</button>
+</div>
+  </aside>
+  <main class="content"><router-outlet /></main>
+</div>
