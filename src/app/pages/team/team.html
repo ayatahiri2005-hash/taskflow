@@ -1,9 +1,13 @@
 <div class="top">
   <h1>Équipe</h1>
-  <span class="sub">Projet Alpha · {{ members.length }} membres</span>
+  <span class="sub">Projet Alpha · {{ members().length }} membres</span>
 </div>
 
-@if (isOwner) {
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+
+@if (isOwner()) {
   <form class="add" (ngSubmit)="add()">
     <label for="email">Ajouter un membre par email</label>
     <div class="add-row">
@@ -11,14 +15,11 @@
              placeholder="exemple@email.com" required>
       <button type="submit" class="btn-primary">Ajouter</button>
     </div>
-    @if (error) {
-      <p class="error" role="alert">{{ error }}</p>
-    }
   </form>
 }
 
 <div class="list">
-  @for (m of members; track m.user.id) {
+  @for (m of members(); track m.user.id) {
     <div class="member">
       <span class="avatar">{{ initials(m.user.fullName) }}</span>
       <div class="info">
@@ -26,7 +27,7 @@
         <span class="mail">{{ m.user.email }}</span>
       </div>
       <span [class]="'role ' + m.role">{{ roleLabel(m.role) }}</span>
-      @if (isOwner && m.role !== 'OWNER') {
+      @if (isOwner() && m.role !== 'OWNER') {
         <button type="button" class="remove" (click)="remove(m)">Retirer</button>
       }
     </div>

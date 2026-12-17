@@ -1,48 +1,41 @@
-import { Injectable } from '@angular/core';
-import { Observable, of, throwError } from 'rxjs';
-import { Member, User } from './models';
+import { Injectable, inject } from '@angular/core';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Observable, catchError, tap, throwError } from 'rxjs';
+import { Member } from './models';
+
+const API = 'http://localhost:8080/api';
 
 @Injectable({ providedIn: 'root' })
 export class TeamService {
-  members: Member[] = [
-    { user: { id: 1, fullName: 'Amine Berrada', email: 'amine@example.com' }, role: 'OWNER' },
-    { user: { id: 2, fullName: 'Sara Lahlou', email: 'sara@example.com' }, role: 'MEMBER' },
-    { user: { id: 3, fullName: 'Youssef Kabbaj', email: 'youssef@example.com' }, role: 'MEMBER' }
-  ];
+  private http = inject(HttpClient);
 
-  // simule les comptes existants dans la base
-  private knownUsers: User[] = [
-    ...this.members.map(m => m.user),
-    { id: 4, fullName: 'Nadia Alaoui', email: 'nadia@example.com' },
-    { id: 5, fullName: 'Omar Tazi', email: 'omar@example.com' }
-  ];
+  // copie locale, utilisée par le Kanban pour la liste « Assigné à »
+  members: Member[] = [];
 
-  // plus tard : GET /api/projects/{id}/members
   list(projectId: number): Observable<Member[]> {
-    return of([...this.members]);
+    return this.http.get<Member[]>(`${API}/projects/${projectId}/members`).pipe(
+      tap(m => (this.members = m)),
+      catchError(e => this.fail(e))
+    );
   }
 
-  // plus tard : POST /api/projects/{id}/members  { email }
   add(projectId: number, email: string): Observable<Member> {
-    const user = this.knownUsers.find(u => u.email === email.toLowerCase());
-    if (!user) {
-      return throwError(() => new Error('Aucun compte ne correspond à cet email.'));
-    }
-    if (this.members.some(m => m.user.id === user.id)) {
-      return throwError(() => new Error('Cette personne est déjà membre du projet.'));
-    }
-    const member: Member = { user, role: 'MEMBER' };
-    this.members.push(member);
-    return of(member);
+    return this.http
+      .post<Member>(`${API}/projects/${projectId}/members`, { email })
+      .pipe(catchError(e => this.fail(e)));
   }
 
-  // plus tard : DELETE /api/projects/{id}/members/{userId}
   remove(projectId: number, userId: number): Observable<void> {
-    const member = this.members.find(m => m.user.id === userId);
-    if (member?.role === 'OWNER') {
-      return throwError(() => new Error('Le propriétaire ne peut pas être retiré.'));
-    }
-    this.members = this.members.filter(m => m.user.id !== userId);
-    return of(undefined);
+    return this.http
+      .delete<void>(`${API}/projects/${projectId}/members/${userId}`)
+      .pipe(catchError(e => this.fail(e)));
+  }
+
+  private fail(err: HttpErrorResponse) {
+    const message =
+      err.status === 0
+        ? 'Serveur injoignable. Le backend est-il démarré ?'
+        : err.error?.message ?? 'Une erreur est survenue.';
+    return throwError(() => new Error(message));
   }
 }

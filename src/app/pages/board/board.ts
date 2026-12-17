@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Component, inject } from '@angular/core';
+import { Component,OnInit ,inject } from '@angular/core';
 import { TeamService } from '../../core/team.service';
 import {
   CdkDragDrop, CdkDrag, CdkDropList, CdkDropListGroup,
@@ -8,6 +8,7 @@ import {
 } from '@angular/cdk/drag-drop';
 import { Priority, Task, TaskStatus } from '../../core/models';
 
+import { ActivatedRoute } from '@angular/router';
 interface Column {
   status: TaskStatus;
   title: string;
@@ -20,11 +21,18 @@ interface Column {
   templateUrl: './board.html',
   styleUrl: './board.scss'
 })
-export class Board {
+export class Board implements OnInit  {
   private amine = { id: 1, fullName: 'Amine Berrada' };
   private sara = { id: 2, fullName: 'Sara Lahlou' };
   private youssef = { id: 3, fullName: 'Youssef Kabbaj' };
-    private team = inject(TeamService);
+  private team = inject(TeamService);
+    private route = inject(ActivatedRoute);
+
+  ngOnInit() {
+    this.team
+      .list(Number(this.route.snapshot.paramMap.get('id')))
+      .subscribe({ error: () => {} });
+  }
 
 get members() {
   return this.team.members.map(m => m.user);

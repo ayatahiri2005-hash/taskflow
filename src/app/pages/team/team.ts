@@ -1,9 +1,9 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { Member, Role } from '../../core/models';
+import { AuthService } from '../../core/auth.service';
 import { TeamService } from '../../core/team.service';
-import { AuthService } from '../../core/auth.service' ;
 
 @Component({
   selector: 'app-team',
@@ -14,24 +14,27 @@ import { AuthService } from '../../core/auth.service' ;
 export class Team implements OnInit {
   private service = inject(TeamService);
   private route = inject(ActivatedRoute);
+  private auth = inject(AuthService);
 
   projectId = Number(this.route.snapshot.paramMap.get('id'));
-  members: Member[] = [];
+  members = signal<Member[]>([]);
+  error = signal('');
   email = '';
-  error = '';
-    private auth = inject(AuthService);
 
-  get isOwner(): boolean {
+  isOwner = computed(() => {
     const me = this.auth.currentUser();
-    return this.members.some(m => m.user.id === me?.id && m.role === 'OWNER');
-  }
+    return this.members().some(m => m.user.id === me?.id && m.role === 'OWNER');
+  });
 
   ngOnInit() {
     this.load();
   }
 
   load() {
-    this.service.list(this.projectId).subscribe(m => (this.members = m));
+    this.service.list(this.projectId).subscribe({
+      next: m => this.members.set(m),
+      error: (e: Error) => this.error.set(e.message)
+    });
   }
 
   add() {
@@ -41,10 +44,10 @@ export class Team implements OnInit {
     this.service.add(this.projectId, email).subscribe({
       next: () => {
         this.email = '';
-        this.error = '';
+        this.error.set('');
         this.load();
       },
-      error: (e: Error) => (this.error = e.message)
+      error: (e: Error) => this.error.set(e.message)
     });
   }
 
@@ -53,10 +56,10 @@ export class Team implements OnInit {
 
     this.service.remove(this.projectId, m.user.id).subscribe({
       next: () => {
-        this.error = '';
+        this.error.set('');
         this.load();
       },
-      error: (e: Error) => (this.error = e.message)
+      error: (e: Error) => this.error.set(e.message)
     });
   }
 

@@ -3,8 +3,7 @@ import { inject } from '@angular/core';
 import { AuthService } from './auth.service';
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
-  const token = inject(AuthService).token;
-  return next(
-    token ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : req
-  );
+  const auth = inject(AuthService);
+  const userId = auth.currentUser()?.id;
+  return next(userId ? req.clone({ setHeaders: { 'X-User-Id': String(userId) } }) : req);
 };
